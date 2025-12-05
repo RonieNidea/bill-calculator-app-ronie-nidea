@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register</title>
+  <link rel="stylesheet" href="Css/register.css">
+</head>
+<body>
+  <div class="login-page">
+    <!-- Left side -->
+    <div class="left-side">
+      <div class="text-wrapper">
+        <h1>Let's Get Started</h1>
+        <p>Sign up to start calculating your electricity bills quickly and hassle-free.</p>
+      </div>
+      <img src="images/myLogo2.png" alt="App Logo" class="logo">
+    </div>
+
+    <!-- Right side -->
+    <div class="right-side">
+      <div class="form-box">
+        <h2>Sign Up</h2>
+        <form onsubmit="event.preventDefault(); handleRegister();">
+          <div class="input-group">
+            <label>Full Name</label>
+            <input type="text" id="reg_name" placeholder="Enter your full name" required>
+          </div>
+
+          <div class="input-group">
+            <label>Email address</label>
+            <input type="email" id="reg_email" placeholder="Enter your e-mail address" required>
+          </div>
+
+          <div class="input-group">
+            <label>Password</label>
+            <input type="password"  id="reg_password" placeholder="Enter your password" required>
+          </div>
+
+          <div class="input-group">
+            <label>Confirm Password</label>
+            <input type="password" id="reg_confirm_password" placeholder="Confirm password" required>
+          </div>
+          <input type="submit" value="Register" />
+        </form>
+
+        <p class="register-text">
+          Already have an account? <a href="login.html">Sign in here</a>
+        </p>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+      <script src="js/supabase-config.js"></script>
+      <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+          // First validate Supabase ANON key / SDK availability
+          const health = await validateSupabaseKey();
+
+          if (!health.ok) {
+            // show a small UI so user can paste anon key into browser (no file edits required)
+            const container = document.createElement('div');
+            container.style.border = '1px solid #e74c3c';
+            container.style.background = '#fff6f6';
+            container.style.padding = '12px';
+            container.style.margin = '12px 0';
+            container.style.borderRadius = '6px';
+
+            container.innerHTML = `
+              <strong>Supabase configuration error:</strong>
+              <div style="margin-top:8px;">${(health.error && (health.error.message || health.error)) || 'Invalid or missing ANON key.'}</div>
+              <div style="margin-top:8px;">Paste your <code>ANON</code> key from Supabase Project → Settings → API:</div>
+              <input id="anonKeyInput" type="text" placeholder="paste anon key here" style="width:100%; margin-top:8px; padding:8px;">
+              <div style="margin-top:8px; display:flex; gap:8px;"><button id="saveAnonBtn" style="padding:8px 12px;">Save key and reload</button><button id="clearAnonBtn" style="padding:8px 12px;">Clear saved key</button></div>
+              <div style="margin-top:8px; font-size:12px; color:#555;">This stores the key in your browser only (localStorage) for testing. Do not paste secret keys here in shared machines.</div>
+            `;
+
+            const formBox = document.querySelector('.form-box');
+            formBox.parentNode.insertBefore(container, formBox);
+
+            document.getElementById('saveAnonBtn').addEventListener('click', () => {
+              const k = document.getElementById('anonKeyInput').value.trim();
+              if (!k) return alert('Please paste the anon key');
+              try {
+                setSupabaseAnonKeyLocal(k);
+                alert('Key saved locally. The page will reload to apply the key.');
+                location.reload();
+              } catch (err) {
+                alert('Failed to save key: ' + (err.message || err));
+              }
+            });
+
+            document.getElementById('clearAnonBtn').addEventListener('click', () => {
+              localStorage.removeItem('supabase_anon_key');
+              alert('Local anon key cleared. Reloading.');
+              location.reload();
+            });
+
+            return; // stop until key fixed
+          }
+
+          await redirectIfAuthenticated();
+        });
+
+        async function handleRegister() {
+          const name = document.getElementById("reg_name").value;
+          const email = document.getElementById("reg_email").value;
+          const password = document.getElementById("reg_password").value;
+          const confirmPassword = document.getElementById("reg_confirm_password").value;
+
+          if (!name || !email || !password || !confirmPassword) {
+            alert("Please fill in all fields!");
+            return;
+          }
+
+          if (password !== confirmPassword) {
+            alert("Passwords do not match!");
+            return;
+          }
+
+          if (password.length < 6) {
+            alert("Password must be at least 6 characters long!");
+            return;
+          }
+
+          // Show loading state
+          const submitBtn = document.querySelector('input[type="submit"]');
+          const originalValue = submitBtn.value;
+          submitBtn.value = "Registering...";
+          submitBtn.disabled = true;
+
+          try {
+            const { data, error } = await supabaseClient.auth.signUp({
+              email: email,
+              password: password,
+              options: {
+                data: {
+                  full_name: name,
+                },
+              },
+            });
+
+            if (error) {
+              // If server reports invalid API key, prompt user to paste anon key and save locally
+              if (error.message && error.message.toLowerCase().includes('invalid api key')) {
+                const pasteKey = prompt('Registration failed: Invalid API key detected.\n\nPlease paste your Supabase ANON key now (Project → Settings → API → anon key).\nLeave blank to cancel.');
+                if (pasteKey && pasteKey.trim().length > 10) {
+                  try {
+                    setSupabaseAnonKeyLocal(pasteKey.trim());
+                    alert('Anon key saved to browser localStorage. The page will now reload to apply the key.');
+                    location.reload();
+                    return;
+                  } catch (e) {
+                    alert('Failed to save key: ' + (e.message || e));
+                  }
+                }
+
+                alert('Registration failed due to invalid API key. If you prefer, open `js/supabase-config.js` and paste your ANON key there.');
+                submitBtn.value = originalValue;
+                submitBtn.disabled = false;
+                return;
+              }
+
+              alert("Registration failed: " + error.message);
+              submitBtn.value = originalValue;
+              submitBtn.disabled = false;
+              return;
+            }
+
+            // Registration succeeded
+            console.log('Registration successful for:', email);
+
+            alert('Registration successful! A confirmation email has been sent to ' + email + '.\n\nPlease check your email and click the confirmation link to verify your account.');
+            
+            // Clear form
+            document.getElementById("reg_name").value = '';
+            document.getElementById("reg_email").value = '';
+            document.getElementById("reg_password").value = '';
+            document.getElementById("reg_confirm_password").value = '';
+            
+            submitBtn.value = originalValue;
+            submitBtn.disabled = false;
+            
+            // Redirect to login after 3 seconds
+            setTimeout(() => {
+              window.location.href = 'login.html';
+            }, 3000);
+          } catch (error) {
+            alert("An error occurred: " + error.message);
+            submitBtn.value = originalValue;
+            submitBtn.disabled = false;
+          }
+        }
+      </script>
+    </div>
+  </div>
+</body>
+</html>

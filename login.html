@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login</title>
+  <link rel="stylesheet" href="Css/login.css">
+</head>
+<body>
+  <div class="login-page">
+    <!-- Top section -->
+    <div class="left-side">
+      <div class="text-wrapper">
+        <h1>Welcome</h1>
+        <p>We’ll help you keep track of your electricity costs — the easy way!</p>
+      </div>
+      <img src="images/myLogo2.png" alt="App Logo" class="logo">
+    </div>
+
+    <div class="right-side">
+      <div class="form-box">
+        <h2>Sign In</h2>
+        <form onsubmit="event.preventDefault(); handleLogin();">
+          <div class="input-group">
+            <label>Email address</label>
+            <input type="email" id="email" placeholder="Enter your email" required>
+          </div>
+
+          <div class="input-group">
+            <label>Password</label>
+            <input type="password" id="password" placeholder="Enter your password" required>
+          </div>
+
+          <input type="submit" value="Login" />
+        </form>
+          <p class="register-text">
+            Don’t have an account? <a href="register.html">Sign up here</a>
+          </p>
+        
+      </div>
+      <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+      <script src="js/supabase-config.js"></script>
+      <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+          await redirectIfAuthenticated();
+        });
+
+        async function handleLogin() {
+          const email = document.getElementById("email").value;
+          const password = document.getElementById("password").value;
+
+          if (!email || !password) {
+            alert("Please fill in all fields!");
+            return;
+          }
+
+          const submitBtn = document.querySelector('input[type="submit"]');
+          const originalValue = submitBtn.value;
+          submitBtn.value = "Logging in...";
+          submitBtn.disabled = true;
+
+          try {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({
+              email: email,
+              password: password,
+            });
+
+            if (error) {
+              alert("Login failed: " + error.message);
+              submitBtn.value = originalValue;
+              submitBtn.disabled = false;
+              return;
+            }
+
+            window.location.href = "Dashboard.html";
+          } catch (error) {
+            alert("An error occurred: " + error.message);
+            submitBtn.value = originalValue;
+            submitBtn.disabled = false;
+          }
+        }
+      </script>
+
+    </div>
+  </div>
+</body>
+</html>

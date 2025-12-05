@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile</title>
+    <link rel="stylesheet" href="Css/Profile.css">
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <img src="images/myLogo2.png" alt="Logo">
+            <span class="logo-text">E-Bill Calculator</span>
+        </div>
+
+        <nav>
+            <a href="Dashboard.html">Home</a>
+            <a href="Calculator.html">Calculator</a>
+            <a href="History.html">History</a>
+            <a href="Profile.html" class="active">Profile</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="profile-container">
+            <div class="profile-box">
+                <h1>👤 User Profile</h1>
+                <p>Manage your account information</p>
+
+                <form>
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" readonly>
+                        <small>Email cannot be changed</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="fullName">Full Name</label>
+                        <input type="text" id="fullName" placeholder="Enter your full name" required>
+                    </div>
+
+                    <button type="button" id="updateBtn" onclick="updateProfile()">Save Changes</button>
+                </form>
+
+                <div class="password-section">
+                    <h2>Change Password</h2>
+                    <form>
+                        <div class="form-group">
+                            <label for="newPassword">New Password</label>
+                            <input type="password" id="newPassword" placeholder="Enter new password" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirmPassword">Confirm Password</label>
+                            <input type="password" id="confirmPassword" placeholder="Confirm new password" required>
+                        </div>
+
+                        <button type="button" id="changePasswordBtn" onclick="changePassword()">Update Password</button>
+                    </form>
+                </div>
+
+                <div class="logout-section">
+                    <button type="button" id="logoutBtn" onclick="logoutUser()">Logout</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/database.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const session = await protectPage();
+            if (session) {
+                const user = await getCurrentUser();
+                if (user) {
+                    document.getElementById('email').value = user.email;
+                    document.getElementById('fullName').value = user.user_metadata?.full_name || '';
+                }
+            }
+        });
+
+        async function updateProfile() {
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+
+            if (!fullName) {
+                alert('Please enter your full name');
+                return;
+            }
+
+            try {
+                const btn = document.getElementById('updateBtn');
+                const originalText = btn.textContent;
+                btn.textContent = 'Saving...';
+                btn.disabled = true;
+
+                await updateUserProfile(fullName, email);
+                
+                alert('Profile updated successfully!');
+                btn.textContent = originalText;
+                btn.disabled = false;
+            } catch (error) {
+                alert('Error updating profile: ' + error.message);
+                const btn = document.getElementById('updateBtn');
+                btn.textContent = 'Save Changes';
+                btn.disabled = false;
+            }
+        }
+
+        async function changePassword() {
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (!newPassword || !confirmPassword) {
+                alert('Please fill in both password fields');
+                return;
+            }
+
+            if (newPassword.length < 6) {
+                alert('Password must be at least 6 characters long');
+                return;
+            }
+
+            if (newPassword !== confirmPassword) {
+                alert('Passwords do not match');
+                return;
+            }
+
+            try {
+                const btn = document.getElementById('changePasswordBtn');
+                const originalText = btn.textContent;
+                btn.textContent = 'Updating...';
+                btn.disabled = true;
+
+                const { error } = await supabaseClient.auth.updateUser({
+                    password: newPassword
+                });
+
+                if (error) throw error;
+
+                alert('Password updated successfully!');
+                document.getElementById('newPassword').value = '';
+                document.getElementById('confirmPassword').value = '';
+                btn.textContent = originalText;
+                btn.disabled = false;
+            } catch (error) {
+                alert('Error updating password: ' + error.message);
+                const btn = document.getElementById('changePasswordBtn');
+                btn.textContent = 'Update Password';
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

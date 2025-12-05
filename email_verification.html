@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify Your Email</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <main style="max-width:700px;margin:60px auto;text-align:center;padding:24px;">
+      <h1>✉️ Verify Your Email</h1>
+      <p id="emailMsg" style="font-size:16px;margin-bottom:20px;"></p>
+      <p>We've sent a confirmation email. Please open your email and click the verification link to confirm your account.</p>
+
+      <div style="margin-top:24px; background:#f0f0f0; padding:20px; border-radius:8px;">
+        <p style="margin:0 0 12px 0; font-weight:bold;">📧 Open your email now:</p>
+        <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer">
+          <button style="padding:14px 28px; font-size:16px; background:#4285f4; color:white; border:none; border-radius:4px; cursor:pointer;">
+            ➜ Open Gmail
+          </button>
+        </a>
+      </div>
+
+      <div style="margin-top:24px;">
+        <p style="color:#555; margin-bottom:12px;">After you confirm your email:</p>
+        <button id="iConfirmedBtn" style="padding:14px 28px; font-size:16px; background:#28a745; color:white; border:none; border-radius:4px; cursor:pointer;">
+          ✓ I Confirmed — Go to Login
+        </button>
+      </div>
+
+      <p style="margin-top:20px; color:#888; font-size:14px;">
+        <strong>Didn't receive the email?</strong> Check your spam folder or wait a few minutes. If you still don't see it, you can try resending the confirmation from the login page.
+      </p>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script>
+    // Extract email from URL query parameter (set by register.html)
+    const urlParams = new URLSearchParams(window.location.search);
+    const emailParam = urlParams.get('email');
+    if (emailParam) {
+      document.getElementById('emailMsg').textContent = 'Confirmation email sent to: ' + emailParam;
+    }
+
+    document.getElementById('iConfirmedBtn').addEventListener('click', () => {
+      window.location.href = 'login.html';
+    });
+  </script>
+</body>
+</html>
